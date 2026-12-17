@@ -1,0 +1,44 @@
+{
+  "auth": {
+    "authorization_endpoint": "https://mcp.sentry.dev/oauth/authorize",
+    "authorization_servers": [
+      "https://mcp.sentry.dev"
+    ],
+    "code_challenge_methods_supported": [
+      "S256"
+    ],
+    "dynamic_client_registration": true,
+    "issuer": "https://mcp.sentry.dev",
+    "pkce_s256": true,
+    "registration_endpoint": "https://mcp.sentry.dev/oauth/register",
+    "resource": "https://mcp.sentry.dev/mcp",
+    "resource_scopes_supported": [
+      "alerts:write",
+      "dashboard:read",
+      "dashboard:write",
+      "event:write",
+      "org:read",
+      "project:write",
+      "saved_query:read",
+      "saved_query:write",
+      "team:write"
+    ],
+    "scopes_supported": [
+      "alerts:write",
+      "dashboard:read",
+      "dashboard:write",
+      "event:write",
+      "org:read",
+      "project:write",
+      "saved_query:read",
+      "saved_query:write",
+      "team:write"
+    ],
+    "token_endpoint": "https://mcp.sentry.dev/oauth/token"
+  },
+  "auth_required": true,
+  "server": "sentry",
+  "snapshotVersion": 1,
+  "tools": null,
+  "url": "https://mcp.sentry.dev/mcp"
+}

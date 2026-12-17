@@ -1,0 +1,47 @@
+{
+  "name": "mcp-drift",
+  "version": "0.1.0",
+  "description": "A deterministic drift check for remote MCP connectors: snapshot each server's OAuth metadata and tool schemas, and fail CI when upstream makes a breaking change.",
+  "license": "MIT",
+  "author": "Afeez Shaibu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shaibuafeez/mcp-drift.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "mcp-drift": "dist/bin.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "drift": "node dist/bin.js check",
+    "drift:offline": "node dist/bin.js check --offline"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "snapshotDir": "snapshots",
+  "timeoutMs": 20000,
+  "servers": [
+    { "name": "local-fixture", "fixture": { "port": 8765, "scenario": "baseline" } },
+    { "name": "deepwiki", "url": "https://mcp.deepwiki.com/mcp" },
+    { "name": "cloudflare-docs", "url": "https://docs.mcp.cloudflare.com/mcp" },
+    { "name": "context7", "url": "https://mcp.context7.com/mcp" },
+    { "name": "linear", "url": "https://mcp.linear.app/mcp", "mode": "auth-only" },
+    { "name": "sentry", "url": "https://mcp.sentry.dev/mcp", "mode": "auth-only" }
+  ]
+}

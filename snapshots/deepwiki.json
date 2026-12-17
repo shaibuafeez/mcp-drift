@@ -1,0 +1,75 @@
+{
+  "auth": null,
+  "auth_required": false,
+  "server": "deepwiki",
+  "snapshotVersion": 1,
+  "tools": [
+    {
+      "description": "Ask any question about a GitHub repository's codebase and get an AI-powered answer\ngrounded in its DeepWiki.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "description": "The question to ask about the repository.",
+            "type": "string"
+          },
+          "repoName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            ],
+            "description": "GitHub repository or list of repositories (max 10) in owner/repo format."
+          }
+        },
+        "required": [
+          "question",
+          "repoName"
+        ],
+        "type": "object"
+      },
+      "name": "ask_wiki_question"
+    },
+    {
+      "description": "View documentation about a GitHub repository.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "repoName": {
+            "description": "GitHub repository in owner/repo format (e.g. \"facebook/react\").",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repoName"
+        ],
+        "type": "object"
+      },
+      "name": "read_wiki_contents"
+    },
+    {
+      "description": "Get a list of documentation topics for a GitHub repository.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "repoName": {
+            "description": "GitHub repository in owner/repo format (e.g. \"facebook/react\").",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repoName"
+        ],
+        "type": "object"
+      },
+      "name": "read_wiki_structure"
+    }
+  ],
+  "url": "https://mcp.deepwiki.com/mcp"
+}

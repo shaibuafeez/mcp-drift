@@ -1,0 +1,32 @@
+{
+  "auth": {
+    "authorization_endpoint": "https://mcp.linear.app/authorize",
+    "authorization_servers": [
+      "https://mcp.linear.app"
+    ],
+    "code_challenge_methods_supported": [
+      "S256"
+    ],
+    "dynamic_client_registration": true,
+    "issuer": "https://mcp.linear.app",
+    "pkce_s256": true,
+    "registration_endpoint": "https://mcp.linear.app/register",
+    "resource": "https://mcp.linear.app/mcp",
+    "resource_scopes_supported": [
+      "read",
+      "write"
+    ],
+    "scopes_supported": [
+      "email",
+      "openid",
+      "read",
+      "write"
+    ],
+    "token_endpoint": "https://mcp.linear.app/token"
+  },
+  "auth_required": true,
+  "server": "linear",
+  "snapshotVersion": 1,
+  "tools": null,
+  "url": "https://mcp.linear.app/mcp"
+}

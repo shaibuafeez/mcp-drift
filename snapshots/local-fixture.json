@@ -1,0 +1,93 @@
+{
+  "auth": {
+    "authorization_endpoint": "http://127.0.0.1:8765/authorize",
+    "authorization_servers": [
+      "http://127.0.0.1:8765"
+    ],
+    "code_challenge_methods_supported": [
+      "S256"
+    ],
+    "dynamic_client_registration": true,
+    "issuer": "http://127.0.0.1:8765",
+    "pkce_s256": true,
+    "registration_endpoint": "http://127.0.0.1:8765/register",
+    "resource": "http://127.0.0.1:8765/mcp",
+    "resource_scopes_supported": [
+      "docs:read",
+      "docs:write",
+      "offline_access"
+    ],
+    "scopes_supported": [
+      "docs:read",
+      "docs:write",
+      "offline_access"
+    ],
+    "token_endpoint": "http://127.0.0.1:8765/token"
+  },
+  "auth_required": false,
+  "server": "local-fixture",
+  "snapshotVersion": 1,
+  "tools": [
+    {
+      "description": "Open a support ticket.",
+      "inputSchema": {
+        "properties": {
+          "priority": {
+            "enum": [
+              "high",
+              "low",
+              "normal"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
+      "name": "create_ticket"
+    },
+    {
+      "description": "Fetch one page by id.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "get_page"
+    },
+    {
+      "description": "Search the documentation.",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "description": "Most results to return.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "What to look for.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search_docs"
+    }
+  ],
+  "url": "http://127.0.0.1:8765/mcp"
+}
