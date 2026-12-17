@@ -11,6 +11,7 @@ export const SCENARIOS = [
   "token-endpoint-changed",
   "pkce-removed",
   "authless",
+  "token-required",
 ] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 
@@ -30,6 +31,8 @@ export interface ServerEntry {
 export interface Config {
   snapshotDir: string;
   timeoutMs: number;
+  /** Extra attempts for a server that cannot be reached. Drift is never retried: it is an answer, not a failure. */
+  retries: number;
   servers: ServerEntry[];
 }
 

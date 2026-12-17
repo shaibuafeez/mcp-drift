@@ -7,14 +7,38 @@ const isSchema = (v: unknown): v is Schema => !!v && typeof v === "object" && !A
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const show = (v: unknown) => (v === null || v === undefined ? "none" : typeof v === "string" ? v : JSON.stringify(v));
 
-/** The JSON Schema `type` as a set, with `number` taken to include `integer`. Null when the schema names no type. */
+/**
+ * The types a schema names, in the order written. `anyOf` / `oneOf` of plain typed branches counts as a type list,
+ * which is how Pydantic and Zod write an optional value: `anyOf: [{type: "string"}, {type: "null"}]`.
+ * Null when the schema names no type this way.
+ */
+function typeNames(s: Schema): string[] | null {
+  if (typeof s.type === "string") return [s.type];
+  if (Array.isArray(s.type)) return s.type.filter((x): x is string => typeof x === "string");
+  const branches = Array.isArray(s.anyOf) ? s.anyOf : Array.isArray(s.oneOf) ? s.oneOf : null;
+  if (!branches || branches.length === 0) return null;
+  const out: string[] = [];
+  for (const b of branches) {
+    // A branch with its own shape (properties, enum, items) is not a plain type; leave the whole schema unclassified.
+    if (!isSchema(b) || typeof b.type !== "string" || "properties" in b || "enum" in b || "items" in b) return null;
+    out.push(b.type);
+  }
+  return out;
+}
+
+/** `typeNames` as a set, with `number` taken to include `integer`. */
 function typeSet(s: Schema): Set<string> | null {
-  const t = typeof s.type === "string" ? [s.type] : Array.isArray(s.type) ? s.type.filter((x): x is string => typeof x === "string") : null;
+  const t = typeNames(s);
   if (!t || t.length === 0) return null;
   const set = new Set(t);
   if (set.has("number")) set.add("integer");
   return set;
 }
+
+const typeLabel = (s: Schema) => {
+  const t = [...new Set(typeNames(s) ?? [])].sort();
+  return t.length === 1 ? t[0]! : t.join(" | ");
+};
 
 class ToolDiff {
   readonly findings: Finding[] = [];
@@ -33,7 +57,7 @@ class ToolDiff {
     if (a && b && !same([...a].sort(), [...b].sort())) {
       const widened = [...a].every((t) => b.has(t));
       const narrowed = [...b].every((t) => a.has(t));
-      const change = `${show(before.type)} -> ${show(after.type)}`;
+      const change = `${typeLabel(before)} -> ${typeLabel(after)}`;
       if (widened) this.add("warning", "type-widened", `${what} type widened: ${change}`);
       else this.add("breaking", narrowed ? "type-narrowed" : "type-changed", `${what} type ${narrowed ? "narrowed" : "changed"}: ${change}`);
     }

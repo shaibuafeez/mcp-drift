@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { ProbeError, type ProbeOptions } from "./auth.js";
 import { ConfigError, DEFAULT_CONFIG, DEFAULT_FIXTURE_PORT, expandEnv, loadConfig } from "./config.js";
@@ -6,7 +6,7 @@ import { diffSnapshots } from "./diff.js";
 import { startFixture } from "./fixture.js";
 import { stableJson } from "./normalize.js";
 import { probeServer } from "./probe.js";
-import { formatReport, summarize } from "./report.js";
+import { formatAnnotations, formatMarkdown, formatReport, summarize } from "./report.js";
 import { SCENARIOS, type Config, type Scenario, type ServerEntry, type ServerReport, type Snapshot } from "./types.js";
 import { VERSION } from "./version.js";
 
@@ -15,6 +15,8 @@ export interface Io {
   stderr: (text: string) => void;
   cwd: string;
   env: NodeJS.ProcessEnv;
+  /** ANSI colour in the text report. */
+  color: boolean;
 }
 
 const USAGE = `mcp-drift ${VERSION}
@@ -81,12 +83,24 @@ function select(config: Config, args: Args): ServerEntry[] {
   return chosen;
 }
 
+/** Tries again when a server cannot be reached. A server that answers is never asked twice. */
+async function retrying<T>(retries: number, run: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await run();
+    } catch (e) {
+      if (!(e instanceof ProbeError) || attempt >= retries) throw e;
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+    }
+  }
+}
+
 /** Probes one entry. A fixture entry gets its own in-process server for the length of the probe. */
 async function probeEntry(entry: ServerEntry, config: Config, args: Args, io: Io): Promise<Snapshot> {
   const options: ProbeOptions = { timeoutMs: config.timeoutMs };
   if (entry.headers) options.headers = Object.fromEntries(Object.entries(entry.headers).map(([k, v]) => [k, expandEnv(v, io.env)]));
   const mode = entry.mode ? { mode: entry.mode } : {};
-  if (!entry.fixture) return probeServer({ name: entry.name, url: entry.url!, ...mode }, options);
+  if (!entry.fixture) return retrying(config.retries, () => probeServer({ name: entry.name, url: entry.url!, ...mode }, options));
   const fixture = await startFixture({ port: entry.fixture.port ?? DEFAULT_FIXTURE_PORT, scenario: args.scenario ?? entry.fixture.scenario ?? "baseline" });
   try {
     return await probeServer({ name: entry.name, url: fixture.url, ...mode }, options);
@@ -143,7 +157,18 @@ async function check(config: Config, args: Args, io: Io): Promise<number> {
     }),
   );
   const report = summarize(servers);
-  io.stdout(args.json ? JSON.stringify(report, null, 2) + "\n" : formatReport(report));
+  io.stdout(args.json ? JSON.stringify(report, null, 2) + "\n" : formatReport(report, { color: io.color }));
+  // On GitHub Actions the findings also go where people look first: annotations on the run, and the job summary.
+  if (io.env.GITHUB_ACTIONS === "true") {
+    if (!args.json) io.stdout(formatAnnotations(report));
+    if (io.env.GITHUB_STEP_SUMMARY) {
+      try {
+        appendFileSync(io.env.GITHUB_STEP_SUMMARY, formatMarkdown(report));
+      } catch {
+        // The summary is a convenience. Failing to write it must not change the verdict.
+      }
+    }
+  }
   return report.exitCode;
 }
 
@@ -154,6 +179,8 @@ export async function main(argv: string[], io: Partial<Io> = {}): Promise<number
     stderr: io.stderr ?? ((t) => void process.stderr.write(t)),
     cwd: io.cwd ?? process.cwd(),
     env: io.env ?? process.env,
+    // Colour only for a person at a terminal, and never when NO_COLOR is set (no-color.org).
+    color: io.color ?? (!io.stdout && !process.env.NO_COLOR && (process.stdout.isTTY === true || !!process.env.FORCE_COLOR)),
   };
   try {
     const args = parseArgs(argv);

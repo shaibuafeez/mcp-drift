@@ -1,4 +1,4 @@
-import { probeAuth, type ProbeOptions } from "./auth.js";
+import { hasCredentials, probeAuth, type ProbeOptions } from "./auth.js";
 import { probeTools } from "./tools.js";
 import type { Snapshot } from "./types.js";
 
@@ -8,8 +8,8 @@ export async function probeServer(
   o: ProbeOptions = {},
 ): Promise<Snapshot> {
   const { authRequired, auth } = await probeAuth(server.url, o);
-  // A server that answers 401 cannot be listed without a token, so only its auth metadata is tracked.
-  const listable = server.mode !== "auth-only" && !authRequired;
+  // A server that answers 401 can only be listed with a token. Without one, only its auth metadata is tracked.
+  const listable = server.mode !== "auth-only" && (!authRequired || hasCredentials(o.headers));
   return {
     snapshotVersion: 1,
     server: server.name,

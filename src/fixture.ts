@@ -6,6 +6,9 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import type { Scenario } from "./types.js";
 import { VERSION } from "./version.js";
 
+/** The bearer token the fixture accepts in the `token-required` scenario. Not a secret: it only opens a local test server. */
+export const FIXTURE_TOKEN = "fixture-token";
+
 type Tool = { name: string; description: string; inputSchema: Record<string, unknown> };
 
 /** The tools the fixture serves. `baseline` is the committed shape; every other scenario is one upstream change. */
@@ -128,6 +131,10 @@ export async function startFixture(o: { port?: number; scenario?: Scenario } = {
       if (req.method !== "POST") {
         res.setHeader("allow", "POST");
         return json(res, 405, { jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed." }, id: null });
+      }
+      if (scenario === "token-required" && req.headers.authorization !== `Bearer ${FIXTURE_TOKEN}`) {
+        res.setHeader("www-authenticate", `Bearer realm="fixture", resource_metadata="${base}/.well-known/oauth-protected-resource/mcp"`);
+        return json(res, 401, { error: "invalid_token" });
       }
       // Stateless: one MCP server and transport per request, so a scenario change shows on the next request.
       const mcp = new Server({ name: "mcp-drift-fixture", version: VERSION }, { capabilities: { tools: {} } });

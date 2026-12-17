@@ -73,7 +73,9 @@ export function parseConfig(raw: unknown): Config {
   if (typeof timeoutMs !== "number" || !(timeoutMs > 0)) throw new ConfigError("config.timeoutMs must be a positive number");
   const snapshotDir = raw.snapshotDir === undefined ? "snapshots" : raw.snapshotDir;
   if (typeof snapshotDir !== "string" || snapshotDir === "") throw new ConfigError("config.snapshotDir must be a path");
-  return { snapshotDir, timeoutMs, servers };
+  const retries = raw.retries === undefined ? 1 : raw.retries;
+  if (typeof retries !== "number" || !Number.isInteger(retries) || retries < 0 || retries > 5) throw new ConfigError("config.retries must be a whole number from 0 to 5");
+  return { snapshotDir, timeoutMs, retries, servers };
 }
 
 export function loadConfig(path: string, cwd: string = process.cwd()): Config {

@@ -59,13 +59,19 @@ export function authorizationServerUrls(issuer: string): string[] {
   return urls;
 }
 
+export const hasCredentials = (headers?: Record<string, string>) => Object.keys(headers ?? {}).some((k) => k.toLowerCase() === "authorization");
+
+/** The configured headers minus `Authorization`: the challenge must show what a client with no token is told. */
+const withoutCredentials = (headers?: Record<string, string>) =>
+  Object.fromEntries(Object.entries(headers ?? {}).filter(([k]) => k.toLowerCase() !== "authorization"));
+
 /** One unauthenticated `initialize`, to learn whether the server wants a token and where it points for metadata. */
 async function challenge(serverUrl: string, o: ProbeOptions): Promise<{ status: number; wwwAuthenticate: string | null }> {
   let r: Response;
   try {
     r = await (o.fetch ?? fetch)(serverUrl, {
       method: "POST",
-      headers: { ...o.headers, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      headers: { ...withoutCredentials(o.headers), "content-type": "application/json", accept: "application/json, text/event-stream" },
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 1,

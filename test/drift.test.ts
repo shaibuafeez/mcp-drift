@@ -5,9 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  FIXTURE_TOKEN,
   authorizationServerUrls,
   diffSnapshots,
   expandEnv,
+  formatMarkdown,
+  formatReport,
   main,
   parseConfig,
   probeServer,
@@ -36,12 +39,13 @@ afterEach(async () => {
 });
 
 /** Runs the CLI in-process against the temp directory and returns what it printed and its exit code. */
-async function run(...argv: string[]) {
+async function runWith(env: NodeJS.ProcessEnv, ...argv: string[]) {
   let out = "";
   let err = "";
-  const code = await main(argv, { cwd: dir, stdout: (t) => (out += t), stderr: (t) => (err += t), env: {} });
+  const code = await main(argv, { cwd: dir, stdout: (t) => (out += t), stderr: (t) => (err += t), env });
   return { code, out, err };
 }
+const run = (...argv: string[]) => runWith({}, ...argv);
 
 /** Snapshot the baseline, let upstream change, and check. */
 async function drift(scenario: Scenario) {
@@ -181,6 +185,17 @@ describe("probing", () => {
     }
   });
 
+  it("lists tools behind a token when one is configured, and still records that the server asks for it", async () => {
+    fixture.setScenario("token-required");
+    const anonymous = await probeServer({ name: "fixture", url: fixture.url });
+    expect(anonymous).toMatchObject({ auth_required: true, tools: null });
+    expect(anonymous.auth?.issuer).toBe(fixture.base);
+    const withToken = await probeServer({ name: "fixture", url: fixture.url }, { headers: { Authorization: `Bearer ${FIXTURE_TOKEN}` } });
+    expect(withToken.auth_required).toBe(true);
+    expect(withToken.tools!.map((t) => t.name)).toEqual(["create_ticket", "get_page", "search_docs"]);
+    await expect(probeServer({ name: "fixture", url: fixture.url }, { headers: { authorization: "Bearer wrong" } })).rejects.toThrow(/cannot list tools/);
+  });
+
   it("builds the RFC 9728 and RFC 8414 well-known URLs, path-scoped first", () => {
     expect(protectedResourceUrls("https://mcp.example.com/v1/mcp")).toEqual([
       "https://mcp.example.com/.well-known/oauth-protected-resource/v1/mcp",
@@ -244,7 +259,18 @@ describe("diff rules", () => {
 
   it("reports a change it cannot classify as a warning, never as nothing", () => {
     expect(one({ type: "string", description: "old" }, { type: "string", description: "new" })).toEqual(["warning:param-changed"]);
-    expect(one({ anyOf: [{ type: "string" }] }, { anyOf: [{ type: "number" }] })).toEqual(["warning:param-changed"]);
+    expect(one({ type: "string" }, { type: "string", pattern: "^a" })).toEqual(["warning:param-changed"]);
+    expect(one({ anyOf: [{ type: "object", properties: {} }] }, { anyOf: [{ type: "array", items: {} }] })).toEqual(["warning:param-changed"]);
+  });
+
+  it("reads anyOf and oneOf of plain types as a type list, the way Pydantic and Zod write an optional value", () => {
+    const nullable = { anyOf: [{ type: "string" }, { type: "null" }] };
+    expect(one(nullable, { type: "string" })).toEqual(["breaking:type-narrowed"]);
+    expect(one({ type: "string" }, nullable)).toEqual(["warning:type-widened"]);
+    expect(one(nullable, { anyOf: [{ type: "integer" }, { type: "null" }] })).toEqual(["breaking:type-changed"]);
+    expect(one(nullable, { type: ["null", "string"] })).toEqual(["warning:param-changed"]);
+    const [f] = diffSnapshots(snap({ type: "object", properties: { p: nullable } }), snap({ type: "object", properties: { p: { type: "string" } } }));
+    expect(f!.message).toBe("parameter `p` type narrowed: null | string -> string");
   });
 
   it("treats a server that starts asking for a token as breaking", () => {
@@ -276,6 +302,69 @@ describe("the CLI", () => {
     const down = await run("check", "--json");
     expect(down.code).toBe(2);
     expect((JSON.parse(down.out) as CheckReport).servers[0]).toMatchObject({ status: "error", findings: [] });
+  });
+
+  it("fails when a server that was open starts asking for a token", async () => {
+    const { code, report } = await drift("token-required");
+    expect(code).toBe(1);
+    expect(codes(report, "breaking")).toEqual(["auth-now-required"]);
+  });
+
+  it("reads the token for a protected server from the environment and lists its tools", async () => {
+    fixture.setScenario("token-required");
+    writeFileSync(join(dir, "mcp-drift.config.json"), JSON.stringify({ servers: [{ name: "fixture", url: fixture.url, headers: { Authorization: "Bearer ${MCP_TOKEN}" } }] }));
+    const env = { MCP_TOKEN: FIXTURE_TOKEN };
+    expect((await runWith(env, "snapshot")).out).toContain("3 tools");
+    expect((await runWith(env, "check")).code).toBe(0);
+    const snapshot = readFileSync(join(dir, "snapshots/fixture.json"), "utf8");
+    expect(snapshot).not.toContain(FIXTURE_TOKEN);
+    const missing = await runWith({}, "check");
+    expect(missing.code).toBe(2);
+    expect(missing.out).toContain("MCP_TOKEN is not set");
+  });
+
+  it("tries an unreachable server again before giving up, and never retries drift", async () => {
+    let requests = 0;
+    const flaky = createServer((req, res) => {
+      requests++;
+      if (requests === 1) return void res.writeHead(503).end();
+      res.writeHead(req.method === "POST" ? 200 : 404, { "content-type": "application/json" }).end("{}");
+    });
+    await new Promise<void>((ok) => flaky.listen(0, "127.0.0.1", ok));
+    const url = `http://127.0.0.1:${(flaky.address() as AddressInfo).port}/mcp`;
+    const config = (retries: number) => writeFileSync(join(dir, "mcp-drift.config.json"), JSON.stringify({ retries, servers: [{ name: "flaky", url, mode: "auth-only" }] }));
+    try {
+      config(0);
+      expect((await run("snapshot")).code).toBe(2);
+      requests = 0;
+      config(1);
+      expect((await run("snapshot")).code).toBe(0);
+      expect(JSON.parse(readFileSync(join(dir, "snapshots/flaky.json"), "utf8"))).toMatchObject({ auth: null, tools: null, auth_required: false });
+    } finally {
+      await new Promise((ok) => flaky.close(ok));
+    }
+  });
+
+  it("on GitHub Actions, adds one annotation per finding and writes the job summary", async () => {
+    await run("snapshot");
+    fixture.setScenario("scope-removed");
+    const summary = join(dir, "summary.md");
+    const gh = await runWith({ GITHUB_ACTIONS: "true", GITHUB_STEP_SUMMARY: summary }, "check");
+    expect(gh.code).toBe(1);
+    expect(gh.out).toContain("::error title=mcp-drift%3A fixture::auth: scope `docs:write` removed from scopes_supported [forced re-auth risk]");
+    const md = readFileSync(summary, "utf8");
+    expect(md).toContain("**FAIL:** 2 breaking changes.");
+    expect(md).toContain("| fixture | breaking | auth | scope `docs:write` removed from scopes_supported **(forced re-auth risk)** |");
+    const json = await runWith({ GITHUB_ACTIONS: "true" }, "check", "--json");
+    expect(() => JSON.parse(json.out)).not.toThrow();
+    expect((await run("check")).out).not.toContain("::error");
+  });
+
+  it("colours the text report only when asked", async () => {
+    const { report } = await drift("tool-removed");
+    expect(formatReport(report)).not.toContain("\x1b[");
+    expect(formatReport(report, { color: true })).toContain("\x1b[1;31mBREAKING\x1b[0m");
+    expect(formatMarkdown(report)).toContain("| fixture | breaking | 1 | 0 |");
   });
 
   it("rejects a bad config and unknown options with exit 2", async () => {
