@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="348" viewBox="0 0 980 348" role="img" aria-label="How mcp-drift works: the config lists servers; each is probed for OAuth metadata and tools; the result is normalized; snapshot writes it to a committed file; check diffs it against that file and exits 0 for same or additive, 1 for breaking, and 2 when a server is unreachable">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d29922"/></marker>
+</defs>
+<rect width="980" height="348" rx="10" fill="#0d1117"/>
+<g font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif">
+<path d="M156,120 H180" fill="none" stroke="#8b949e" stroke-width="1.5"  marker-end="url(#a)"/>
+<path d="M384,120 H408" fill="none" stroke="#8b949e" stroke-width="1.5"  marker-end="url(#a)"/>
+<path d="M560,104 H610 V60 H654" fill="none" stroke="#8b949e" stroke-width="1.5"  marker-end="url(#a)"/>
+<path d="M560,136 H610 V180 H654" fill="none" stroke="#8b949e" stroke-width="1.5"  marker-end="url(#a)"/>
+<path d="M733,90 V144" fill="none" stroke="#8b949e" stroke-width="1.5"  marker-end="url(#a)"/>
+<path d="M806,168 H826 V112 H840" fill="none" stroke="#8b949e" stroke-width="1.5"  marker-end="url(#a)"/>
+<path d="M806,192 H826 V248 H840" fill="none" stroke="#8b949e" stroke-width="1.5"  marker-end="url(#a)"/>
+<path d="M285,178 V256" fill="none" stroke="#d29922" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ad)"/>
+<rect x="20" y="92" width="136" height="56" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/><text x="88.0" y="117.5" text-anchor="middle" font-size="14" font-weight="600" fill="#f0f6fc" >config</text><text x="88.0" y="136.5" text-anchor="middle" font-size="12" fill="#9da7b3">mcp-drift.config.json</text>
+<rect x="186" y="62" width="198" height="116" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/><text x="285.0" y="100.5" text-anchor="middle" font-size="14" font-weight="600" fill="#f0f6fc" >probe each server</text><text x="285.0" y="119.5" text-anchor="middle" font-size="12" fill="#9da7b3">OAuth metadata</text><text x="285.0" y="136.5" text-anchor="middle" font-size="12" fill="#9da7b3">RFC 9728 · RFC 8414 · OIDC</text><text x="285.0" y="153.5" text-anchor="middle" font-size="12" fill="#9da7b3">tools/list · Streamable HTTP</text>
+<rect x="414" y="82" width="146" height="76" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/><text x="487.0" y="109.0" text-anchor="middle" font-size="14" font-weight="600" fill="#f0f6fc" >normalize</text><text x="487.0" y="128.0" text-anchor="middle" font-size="12" fill="#9da7b3">sorted keys and lists</text><text x="487.0" y="145.0" text-anchor="middle" font-size="12" fill="#9da7b3">no timestamps</text>
+<rect x="660" y="30" width="146" height="60" rx="8" fill="#0f1d33" stroke="#388bfd" stroke-width="1.5"/><text x="733.0" y="57.5" text-anchor="middle" font-size="13" font-weight="600" fill="#f0f6fc" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">snapshots/*.json</text><text x="733.0" y="76.5" text-anchor="middle" font-size="12" fill="#9da7b3">committed to git</text>
+<rect x="660" y="150" width="146" height="60" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.5"/><text x="733.0" y="177.5" text-anchor="middle" font-size="14" font-weight="600" fill="#f0f6fc" >diff</text><text x="733.0" y="196.5" text-anchor="middle" font-size="12" fill="#9da7b3">against the snapshot</text>
+<rect x="846" y="84" width="116" height="56" rx="8" fill="#12261e" stroke="#3fb950" stroke-width="1.5"/><text x="904.0" y="109.5" text-anchor="middle" font-size="14" font-weight="600" fill="#f0f6fc" >exit 0</text><text x="904.0" y="128.5" text-anchor="middle" font-size="12" fill="#9da7b3">same or additive</text>
+<rect x="846" y="220" width="116" height="56" rx="8" fill="#2d1215" stroke="#f85149" stroke-width="1.5"/><text x="904.0" y="245.5" text-anchor="middle" font-size="14" font-weight="600" fill="#f0f6fc" >exit 1</text><text x="904.0" y="264.5" text-anchor="middle" font-size="12" fill="#9da7b3">breaking change</text>
+<rect x="186" y="262" width="198" height="56" rx="8" fill="#2b2111" stroke="#d29922" stroke-width="1.5"/><text x="285.0" y="287.5" text-anchor="middle" font-size="14" font-weight="600" fill="#f0f6fc" >exit 2</text><text x="285.0" y="306.5" text-anchor="middle" font-size="12" fill="#9da7b3">unreachable: no drift verdict</text>
+<rect x="574.4" y="70" width="71.2" height="20" rx="10" fill="#0d1117" stroke="#30363d"/><text x="610" y="84" text-anchor="middle" font-size="11.5" fill="#c9d1d9" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">snapshot</text>
+<rect x="584.75" y="150" width="50.5" height="20" rx="10" fill="#0d1117" stroke="#30363d"/><text x="610" y="164" text-anchor="middle" font-size="11.5" fill="#c9d1d9" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">check</text>
+</g>
+</svg>
