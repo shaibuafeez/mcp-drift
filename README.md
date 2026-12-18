@@ -51,22 +51,22 @@ node dist/bin.js check --offline --scenario tool-added      # additive: warns, e
 ## How it works
 
 ```mermaid
-flowchart LR
-  C[mcp-drift.config.json] --> P
-
-  subgraph P[probe one server]
-    direction TB
-    A["OAuth metadata<br/>RFC 9728, RFC 8414, OIDC"]
-    T["tools/list<br/>Streamable HTTP"]
-  end
-
-  P --> N["normalize<br/>sorted keys, sorted lists,<br/>no timestamps"]
-  N -->|snapshot| S[("snapshots/*.json<br/>committed")]
-  N -->|check| D{diff against<br/>the snapshot}
+flowchart TB
+  C["mcp-drift.config.json"] --> P["<b>probe each server</b><br/>OAuth metadata: RFC 9728, RFC 8414, OIDC<br/>tools/list over Streamable HTTP"]
+  P --> N["<b>normalize</b><br/>sorted keys, sorted lists, no timestamps"]
+  N -- "snapshot" --> S[("snapshots/*.json<br/>committed to git")]
+  N -- "check" --> D{"diff against<br/>the snapshot"}
   S --> D
-  D -->|no change, or additive| OK["exit 0<br/>warnings printed"]
-  D -->|breaking| F["exit 1<br/>field named"]
-  P -.->|unreachable| E["exit 2<br/>not a drift verdict"]
+  D -- "same, or additive" --> OK["<b>exit 0</b><br/>warnings printed"]
+  D -- "breaking" --> F["<b>exit 1</b><br/>field named"]
+  P -. "unreachable" .-> E["<b>exit 2</b><br/>not a drift verdict"]
+
+  classDef pass fill:#12261e,stroke:#3fb950,color:#e6edf3
+  classDef fail fill:#2d1215,stroke:#f85149,color:#e6edf3
+  classDef err fill:#2b2111,stroke:#d29922,color:#e6edf3
+  class OK pass
+  class F fail
+  class E err
 ```
 
 `snapshot` writes what the server looks like today. `check` probes it again and classifies every difference. The
